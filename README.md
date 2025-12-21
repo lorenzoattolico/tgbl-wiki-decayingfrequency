@@ -253,7 +253,6 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 **Lorenzo Domenico Attolico**  
 University of Tokyo  
-Email: [your-email@example.com]  
 GitHub: [@lorenzoattolico](https://github.com/lorenzoattolico)
 
 ---
