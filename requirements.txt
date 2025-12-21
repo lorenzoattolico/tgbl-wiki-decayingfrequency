@@ -1,0 +1,7 @@
+# Core dependencies
+numpy>=1.21.0
+matplotlib>=3.5.0
+py-tgb>=0.9.0
+
+# Optional: for faster computation
+# numba>=0.56.0

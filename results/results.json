@@ -1,0 +1,12 @@
+{
+  "RecencyBank": {
+    "validation_mrr": 0.5217475891113281,
+    "test_mrr": 0.47303709387779236
+  },
+  "DecayingFrequencyBank": {
+    "lambda": 1e-05,
+    "validation_mrr": 0.5420719981193542,
+    "test_mrr": 0.47822439670562744,
+    "improvement_pct": 1.0965954065322876
+  }
+}
