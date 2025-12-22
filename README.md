@@ -205,33 +205,6 @@ This reveals the ceiling for temporal heuristics on dense graph datasets: struct
 - Dense interactions (952-page subset likely represents topical cluster)
 - Power-law tails (10% of users generate 60%+ of edits)
 
----
-
-## Citation
-
-If you use this code or findings in your research, please cite:
-
-```bibtex
-@misc{attolico2024decayingfrequency,
-  author = {Attolico, Lorenzo Domenico},
-  title = {DecayingFrequencyBank: Temporal Link Prediction on Wikipedia},
-  year = {2024},
-  publisher = {GitHub},
-  url = {https://github.com/lorenzoattolico/tgbl-wiki-decayingfrequency}
-}
-```
-
-And cite the Temporal Graph Benchmark:
-
-```bibtex
-@article{huang2023temporal,
-  title={Temporal Graph Benchmark for Machine Learning on Temporal Graphs},
-  author={Huang, Shenyang and Poursafaei, Farimah and Danovitch, Jacob and Fey, Matthias and Hu, Weihua and Rossi, Emanuele and Leskovec, Jure and Bronstein, Michael},
-  journal={Advances in Neural Information Processing Systems},
-  volume={36},
-  year={2023}
-}
-```
 
 ---
 
