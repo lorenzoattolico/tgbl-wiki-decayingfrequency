@@ -24,12 +24,12 @@ where the sum is over all past interactions between user `u` and page `v`, and `
 ### Results
 
 - **Test MRR:** 0.4782 (vs RecencyBank's 0.4730, +1.1% improvement)
-- **Validation MRR:** 0.5421
+- **Validation MRR:** 0.5421 (vs RecencyBank's 0.5217, +3.9% improvement)
 - **Computation:** Seconds on CPU (vs hours on GPU for neural methods)
 
 ### Critical Finding
 
-Analysis of the decay hyperparameter `λ` reveals that values appearing optimal on validation can **catastrophically fail** at test due to temporal gaps between training and inference. With `λ=10^-4`, all scores decay to machine epsilon (~10^-15) across the 4-day test gap, causing complete signal collapse. This finding has implications for any temporal model using exponential weighting in production systems.
+Analysis of the decay hyperparameter `λ` reveals that values appearing optimal on validation can **catastrophically fail** at test due to temporal gaps between training and inference. With `λ=10^-4`, all scores decay to machine epsilon (~10^-15) across the 4.1-day training-test temporal distance, causing complete signal collapse. This finding has implications for any temporal model using exponential weighting in production systems.
 
 ---
 
@@ -88,9 +88,10 @@ python run_final_analysis.py
 
 This script will:
 1. Download and explore the tgbl-wiki dataset
-2. Train both RecencyBank and DecayingFrequencyBank
-3. Evaluate on validation and test sets
-4. Generate all figures and save results
+2. Print detailed statistics for report
+3. Train both RecencyBank and DecayingFrequencyBank
+4. Evaluate on validation and test sets
+5. Generate all figures and save results
 
 **Expected runtime:** ~5-10 minutes on a standard laptop (CPU only)
 
@@ -106,6 +107,11 @@ After running, you'll find:
 
 **Results in `results/`:**
 - `results.json` - Numerical results in JSON format
+
+**Console output includes:**
+- Complete dataset statistics (degrees, power-law, temporal gaps)
+- Prior interaction analysis (60.6% of test queries have prior training interactions)
+- Model performance metrics
 
 ### Using the Model
 
@@ -156,13 +162,13 @@ Rather than choosing between these signals or using arbitrary thresholds, expone
 
 ### Comparison with Baselines
 
-| Method | Test MRR | Key Feature |
-|--------|----------|-------------|
-| RecencyBank | 0.4730 | Last interaction only |
-| **DecayingFrequencyBank** | **0.4782** | **All interactions with decay** |
-| EdgeBank(unlimited) | 0.4950 | All interactions in window |
-| EdgeBank(tw) | 0.5710 | Optimized 4-day window |
-| TPNet (GNN) | 0.8270 | Learns graph structure |
+| Method | Validation MRR | Test MRR | Key Feature |
+|--------|----------------|----------|-------------|
+| RecencyBank | 0.5217 | 0.4730 | Last interaction only |
+| **DecayingFrequencyBank** | **0.5421** | **0.4782** | **All interactions with decay** |
+| EdgeBank(unlimited) | - | 0.4950 | All interactions in window |
+| EdgeBank(tw) | - | 0.5710 | Optimized 4-day window |
+| TPNet (GNN) | - | 0.8270 | Learns graph structure |
 
 ---
 
@@ -176,11 +182,11 @@ Properly weighted frequency provides gains beyond pure recency, though the impro
 
 **Critical insight for production systems:**
 
-With fast decay (λ=10^-4, half-life 2.8 hours), the method appears optimal on validation (MRR 0.5368) but catastrophically fails on test (effective MRR from noise). After the 4-day training-test gap, all scores decay to ~10^-15.
+With fast decay (λ=10^-4, half-life 1.9 hours), the method appears optimal on validation (MRR 0.5368) but catastrophically fails on test (effective MRR from noise). After the 4.1-day training-test temporal distance, all scores decay to ~10^-15.
 
 **Why this matters:**
-- Validation queries start immediately after training (gap ≈ 0)
-- Test queries occur days later (gap = 4 days)
+- Validation queries start 1 second after training
+- Test queries occur 4.1 days after training  
 - Production systems face similar dynamics: train periodically, serve continuously
 
 **Lesson:** Temporal hyperparameters must account for deployment inference gaps, not just validation protocols. This applies to any model using exponential weighting: attention mechanisms, transformers with positional decay, cache policies, recommender systems.
@@ -195,44 +201,30 @@ This reveals the ceiling for temporal heuristics on dense graph datasets: struct
 
 ## Dataset: tgbl-wiki
 
-- **Nodes:** 7,475 (6,523 editors, 952 pages)
+- **Nodes:** 9,227 (8,227 editors, 1,000 pages)
 - **Edges:** 157,474 edits over 31 days
-- **Splits:** 70% train, 15% validation, 15% test (chronological)
+- **Splits:** 70% train (110,232), 15% validation (23,621), 15% test (23,621) - chronological
+
+**Degree Statistics:**
+- **Out-degree (edits per user):** range 1--1,603, mean 19.14, median 2
+- **In-degree (edits per page):** range 84--1,937, mean 157.47, median 119
+- **Power-law behavior:** Top 10% of users generate 76% of all edits
+- **Prior interactions:** 60.6% of test queries involve user-page pairs seen in training
 
 **Key characteristics:**
-- Extreme degree heterogeneity (84× range: 1-1,603 edits per user)
-- Bursty non-stationary patterns (spikes from breaking news, edit wars)
-- Dense interactions (952-page subset likely represents topical cluster)
-- Power-law tails (10% of users generate 60%+ of edits)
+- Extreme degree heterogeneity (median 2 vs mean 19.14 for users)
+- Bursty non-stationary patterns with irregular spikes
+- Dense interactions enabling collaborative filtering approaches
+- Strong power-law concentration typical of collaborative editing platforms
 
+**Temporal Structure:**
+- Training span: 21.6 days
+- Validation span: 4.1 days (starts 1 second after training)
+- Test span: 5.3 days (starts 12 seconds after validation)
+- Training-to-test temporal distance: 355,648 seconds (4.12 days)
 
 ---
 
 ## License
 
 This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-## Acknowledgments
-
-- **Temporal Graph Benchmark (TGB)** team for the dataset and evaluation framework
-- **Special Lectures in Mathematical Informatics II** course at University of Tokyo
-- RecencyBank baseline adapted from TGB tutorial
-
----
-
-## Contact
-
-**Lorenzo Domenico Attolico**  
-University of Tokyo  
-GitHub: [@lorenzoattolico](https://github.com/lorenzoattolico)
-
----
-
-## Future Work
-
-- **Personalized decay rates:** Different λ per user type (casual vs power editors)
-- **Adaptive mechanisms:** Adjust decay based on time-since-training
-- **Hybrid approaches:** Combine temporal heuristics with lightweight graph features
-- **Multi-scale decay:** Different λ for short-term vs long-term memory

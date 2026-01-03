@@ -94,6 +94,84 @@ def load_and_explore_dataset():
     print(f"  Out-degree mean: {np.mean(out_degrees):.2f}")
     print(f"  In-degree mean: {np.mean(in_degrees):.2f}")
     
+    print(f"\nDetailed Statistics:")
+    
+    # Convert to numpy arrays for calculations
+    out_degrees_array = np.array(out_degrees)
+    in_degrees_array = np.array(in_degrees)
+    
+    # Out-degree statistics
+    print(f"\n  Out-degree (edits per user):")
+    print(f"    Range: {out_degrees_array.min()}--{out_degrees_array.max()}")
+    print(f"    Mean: {out_degrees_array.mean():.2f}")
+    print(f"    Median: {np.median(out_degrees_array):.0f}")
+    print(f"    Std: {out_degrees_array.std():.2f}")
+    
+    # In-degree statistics
+    print(f"\n  In-degree (edits per page):")
+    print(f"    Range: {in_degrees_array.min()}--{in_degrees_array.max()}")
+    print(f"    Mean: {in_degrees_array.mean():.2f}")
+    print(f"    Median: {np.median(in_degrees_array):.0f}")
+    print(f"    Std: {in_degrees_array.std():.2f}")
+    
+    # Power-law analysis
+    sorted_degrees = np.sort(out_degrees_array)[::-1]
+    total_edits = sorted_degrees.sum()
+    
+    print(f"\n  Power-law analysis:")
+    for pct in [5, 10, 20]:
+        n_users = int(len(sorted_degrees) * (pct / 100))
+        top_edits = sorted_degrees[:n_users].sum()
+        percentage = (top_edits / total_edits) * 100
+        print(f"    Top {pct:2d}% users ({n_users:,}) generate {percentage:.1f}% of edits")
+    
+    # Interaction frequency (from training data)
+    pair_counter = Counter()
+    for src, dst in zip(train_data['sources'], train_data['destinations']):
+        pair_counter[(src, dst)] += 1
+    
+    frequencies = np.array(list(pair_counter.values()))
+    print(f"\n  Interaction frequency (training pairs):")
+    print(f"    Unique (user, page) pairs: {len(frequencies):,}")
+    print(f"    Mean interactions per pair: {frequencies.mean():.2f}")
+    print(f"    Max interactions per pair: {frequencies.max()}")
+    print(f"    Median interactions per pair: {np.median(frequencies):.0f}")
+    
+    # Prior interactions in validation and test
+    train_pairs = set(pair_counter.keys())
+    
+    val_pairs = [(src, dst) for src, dst in 
+                 zip(val_data['sources'], val_data['destinations'])]
+    val_with_prior = sum(1 for p in val_pairs if p in train_pairs)
+    val_pct = (val_with_prior / len(val_pairs)) * 100
+    
+    test_pairs = [(src, dst) for src, dst in 
+                  zip(test_data['sources'], test_data['destinations'])]
+    test_with_prior = sum(1 for p in test_pairs if p in train_pairs)
+    test_pct = (test_with_prior / len(test_pairs)) * 100
+    
+    print(f"\n  Prior interactions:")
+    print(f"    Validation: {val_pct:.1f}% have prior training interactions")
+    print(f"    Test: {test_pct:.1f}% have prior training interactions")
+    
+    # Temporal gaps
+    min_train = np.min(train_data['timestamps'])
+    max_train = np.max(train_data['timestamps'])
+    min_val = np.min(val_data['timestamps'])
+    max_val = np.max(val_data['timestamps'])
+    min_test = np.min(test_data['timestamps'])
+    max_test = np.max(test_data['timestamps'])
+    
+    gap_train_val = min_val - max_train
+    gap_val_test = min_test - max_val
+    gap_train_test = min_test - max_train
+    
+    print(f"\n  Temporal gaps:")
+    print(f"    Train→Val: {gap_train_val:,} sec ({gap_train_val/86400:.3f} days)")
+    print(f"    Val→Test: {gap_val_test:,} sec ({gap_val_test/86400:.3f} days)")
+    print(f"    Train→Test: {gap_train_test:,} sec ({gap_train_test/86400:.2f} days)")
+    
+    
     # Figure 1: Degree distributions
     fig, axes = plt.subplots(1, 2, figsize=(10, 4))
     
@@ -168,8 +246,8 @@ def train_and_evaluate_models(data_dict):
     
     print(f"  Trained on {len(train_data['sources']):,} edges")
     
-    # Train DecayingFrequencyBank (best λ from ablation)
-    print("\nTraining DecayingFrequencyBank (λ=10^-5)...")
+    # Train DecayingFrequencyBank (best lambda from ablation)
+    print("\nTraining DecayingFrequencyBank (lambda=10^-5)...")
     decaying_bank = DecayingFrequencyBank(decay_rate=1e-5)
     
     for idx in order:
@@ -204,7 +282,7 @@ def train_and_evaluate_models(data_dict):
     print(f"  Validation MRR: {recency_val['metrics']['mrr']:.4f}")
     print(f"  Test MRR: {recency_test['metrics']['mrr']:.4f}")
     
-    print("\nDecayingFrequencyBank (λ=10^-5):")
+    print("\nDecayingFrequencyBank (lambda=10^-5):")
     print(f"  Validation MRR: {decaying_val['metrics']['mrr']:.4f}")
     print(f"  Test MRR: {decaying_test['metrics']['mrr']:.4f}")
     
@@ -389,7 +467,7 @@ def create_ablation_figure():
     bars2[1].set_edgecolor('green')
     bars2[1].set_linewidth(2.5)
     
-    ax.set_xlabel('Decay Rate (λ)', fontsize=11)
+    ax.set_xlabel('Decay Rate (lambda)', fontsize=11)
     ax.set_ylabel('MRR', fontsize=11)
     ax.set_title('Decay Rate Ablation Study', fontsize=12, fontweight='bold')
     ax.set_xticks(x)
